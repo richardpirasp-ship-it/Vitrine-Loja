@@ -35,6 +35,10 @@
   .card-photo{height:180px;display:flex;align-items:center;justify-content:center;background:#f9f7f4;overflow:hidden}
   .card-photo img,.modal-photo img{width:100%;height:100%;object-fit:cover}
   .card-photo img.lancamento,.modal-photo img.lancamento{object-fit:contain;background:#fff}
+  .kit-photo{width:100%;height:100%;display:flex;align-items:stretch;justify-content:center;gap:4px;padding:8px;background:linear-gradient(135deg,#1c1a28,#3d3319)}
+  .kit-photo-item{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
+  .card-photo .kit-photo-item img,.modal-photo .kit-photo-item img{width:100%;height:100%;object-fit:contain}
+  .kit-original{font-size:12px;color:var(--muted);margin-right:6px}
   .photo-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#7D9B76,#D4A574)}
   .photo-placeholder.feminino{background:linear-gradient(135deg,#E8B4B8,#D4A574)}
   .photo-placeholder.masculino{background:linear-gradient(135deg,#2C3E50,#D4A574)}
@@ -82,6 +86,7 @@
       <button class="filter-btn" data-cat="creme" onclick="filterCat('creme')">Cremes</button>
       <button class="filter-btn" data-cat="body-splash" onclick="filterCat('body-splash')">Body Splash</button>
       <button class="filter-btn" data-cat="aromatizador" onclick="filterCat('aromatizador')">Aromatizadores</button>
+      <button class="filter-btn" data-cat="kit" onclick="filterCat('kit')">Kits</button>
     </div>
     <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar produtos" placeholder="Buscar por nome ou inspiração..." oninput="setBusca(this.value)"></label>
   </div>
@@ -182,74 +187,87 @@ const PRODUTOS = [
   { id:'body-splash', nome:'Body Splash', cat:'cuidados', insp:'—', comp:'frescor corporal' },
   { id:'aromatizador', nome:'Aromatizador de Ambiente', cat:'cuidados', insp:'—', comp:'aromas para casa' }
 ];
+const KITS = [
+  {id:'kit-fantastic-body', componentes:['fantastic','body-indeternity'], desconto:10},
+  {id:'kit-saventure-body', componentes:['saventure','body-saventure'], desconto:10},
+  {id:'kit-indeternity-creme', componentes:['indeternity','creme-indeternity'], desconto:10},
+  {id:'kit-fantastic-aroma', componentes:['fantastic','aroma-cha-branco'], desconto:10},
+  {id:'kit-fantastic-saventure', componentes:['fantastic','saventure'], desconto:15},
+  {id:'kit-fantastic-indeternity', componentes:['fantastic','indeternity'], desconto:15},
+  {id:'kit-saventure-invinus-vic', componentes:['saventure','invinus-vic'], desconto:15}
+].map(kit=>{
+  const itens = kit.componentes.map(id=>PRODUTOS.find(p=>p.id===id));
+  if(itens.some(p=>!p)) throw new Error('Produto não encontrado no kit: '+kit.id);
+  return {...kit, cat:'kit', nome:'Kit '+itens.map(p=>p.nome).join(' + '), insp:'', comp:itens.map(p=>p.nome+(['feminino','masculino'].includes(p.cat)?' (50ml)':'')).join(' + ')};
+});
 const FOTOS_PRODUTOS = {
-  'fantastic': "img/Fantastic-FEMI_Isnp-BFantasy_Leru_50ml.png",
-  'le-gabi': "img/Le Gabi-FEMI_Isnp-Gabriela Sabatini_Leru_50ml.png",
-  'bellacart': "img/Bellacart-FEMI_Isnp-Baccarat Rouge 540_Leru_50ml.png",
-  'carmen-le': "img/Carmen Le-FEMI_Isnp-Carmina Creed_Leru_50ml.png",
-  'devout': "img/Devout-FEMI_Insp_Devotion_Dolce_Gabbana.png",
-  'elyss': "img/Elyss-FEMI_Isnp-Elysee_O_Boticario_Leru_50ml.png",
-  'lux-blue': "img/Lux Blue-FEMI_Isnp- Light Blue_Leru_50ml.png",
-  'mad-girl': "img/Mad-Girl-FEMI_Isnp-Good_Girl_Leru_50ml.png",
-  '121-rose': "img/Rose-FEMI_Isnp-212 Vip Rose_Leru_50ml.png.png",
-  'melina': "img/Melina_FEMI_Isnp-Delina_Leru_50ml (2).png",
-  'lirius': "img/Lírius-FEMI_Isnp-Lily_O Boticário_Leru_50ml.png",
-  'mademoisell': "img/Mademoisell-FEMI_Isnp-Coco_Madeimoselle_O_Boticario_Leru_50ml.png",
-  'la-belle-vita': "img/La Belle Vita-FEMI_Isnp-La Vie Est Belle_Leru_50ml.png",
-  'indeternity': "img/Indeternity-FEMI_Isnp-L'Interdit_Leru_50ml.png",
-  'adore': "img/Adore-FEMI_Isnp-J'adore_Leru_50ml.png",
-  'scandale-woman': "img/Scandale Woman-FEMI_Isnp-Scandal_Leru_50ml.png",
-  'cloud': "img/Cloud-FEMI_Isnp-Chloé_Leru_50ml.png",
-  'angelic': "img/Angelic-FEMI_Isnp-Angel_Leru_50ml.png",
-  'athenas': "img/Athenas-FEMI_Isnp-Olympeal_Leru_50ml.png",
-  'always': "img/Always-FEM_Insp-My Way - Giorgio Armani.png",
-  'le-proxe': "img/Le’Proxe-FEMI_Isnp_Paradoxe - Prada_Leru_50mL.png",
-  'n-ayara': "img/Melina_FEMI_Isnp-Delina_Leru_50ml.png",
-  'dark-opyum': "img/Dark Opyum-FEMI_Isnp-Black Opium_Leru_50ml.png",
-  'fayren': "img/Fayren-Lerru_Paris.jpg",
-  'feros': "img/Feros-Masc_Insp_Fierce_Leru_50ml.jpg",
-  'tobacco-sweet': "img/Tabaco-Sweet-Masc_Insp_Tobacco Vanille 540_Leru_50ml.jpg",
-  'toxic-desir': "img/Toxic-Desir-Lerru_Paris.jpg",
-  'malvec': "img/Malvec_Inp-Malbec_Leru_50ml.jpg",
-  'boss-essence': "img/Boss Essence-Masc_Isnp-Hugo Boss Bottled_Leru_50ml.jpg",
-  'red-black': "img/Red Black-Masc_Isnp- Ferrari Black_Leru_50ml.jpg",
-  'acqua-di-paradiso': "img/Acqua-di-Paraiso-Lerru_Paris.jpg",
-  'le-blue': "img/Le_Blue-Lerru_Paris.jpg",
-  '121-vip-silver': "img/121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml.jpg",
-  '121-black': "img/121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml (2).jpg",
-  'saventure': "img/Saventure-Masc_Isnp-Sauvage_Leru_50ml.jpg",
-  'millionare': "img/Millionare-Masc_Isnp-one-million_Leru_50ml.jpg",
-  'le-homme': "img/Le_Homme-Masc_Isnp-Le-Male_Leru_50ml.jpg",
-  'arrazoo-men': "img/Arrazzoo_Men_Masc_Isnp-Azzaro_Leru_50ml.jpg",
-  'le-green': "img/Le Green_INSP_Polo Green-Leru_50ml.jpg",
-  'the-eros': "img/The Eros-INSP_Eros-Versace-Leru_50ml.jpg",
-  'invinus-vic': "img/Invinus Vic-INSP-Victory-Leru_50ml.jpg",
-  'l-assad': "img/L’Assad-INSP-Asad-Lattafa-Leru_50ml.jpg",
-  'silver-essence': "img/Silver Essence-INSP-Silver Scent-Leru_50ml.jpg",
-  'creme-indeternity': "img/Indeternity.png",
-  'creme-lirius': "img/Lirius.png",
-  'creme-melina': "img/Melina.png",
-  'creme-mad-girl': "img/Mad Girl.png",
-  'creme-scandale-woman': "img/Seandale Woman.png",
-  'creme-la-belle-vita': "img/LA Belle Vita.png",
-  'body-indeternity': "img/Body-Splash-Indeternity_Lerru.jpg",
-  'body-la-belle-vita': "img/Body-Splash-La_Belle_Vita-Lerru.jpg",
-  'body-lirius': "img/Body-Splash-Lírius-Lerru.jpg",
-  'body-mad-girl': "img/Body-Splash-Mad_Gril-Lerru.jpg",
-  'body-melina': "img/Body-Splash-Melina-Lerru.jpg",
-  'body-nayara': "img/Body-Splash-Nayara-Lerru.jpg",
-  'body-orquidea-negra': "img/Body-Splash-Orquídea_Negra-Lerru.jpg",
-  'body-scandale-woman': "img/Body-Splash-Scandale_Woman-Lerru.jpg",
-  'body-invinus': "img/Invinus_Body Splash_Lerru.png",
-  'body-lassad': "img/L-assad_Body Splash_Lerru.jpg",
-  'body-saventure': "img/SaventureBody Splash_Lerru.jpg",
-  'aromatizador': "img/Aromatizador_de_Ambiente_emma.jpg",
-  'aroma-cereja-avela': "img/Cereja_avela_Aromatizador_de_Ambiente_emma.jpg",
-  'aroma-cha-branco': "img/Cha_Branco_Aromatizador_de_Ambiente_emma.jpg",
-  'aroma-jasmim': "img/Jasmim_Aromatizador_de_Ambiente_emma.jpg",
-  'aroma-limao-siciliano': "img/Limao_siciliano_Aromatizador_de_Ambiente_emma.jpg",
-  'aroma-musk-martan': "img/Musls_Martan_Aromatizador_de_Ambiente_emma.jpg",
-  'aroma-vanilla': "img/Vanilha_Aromatizador_de_Ambiente_emma.jpg"
+  'fantastic': "./Fantastic-FEMI_Isnp-BFantasy_Leru_50ml.png",
+  'le-gabi': "./Le Gabi-FEMI_Isnp-Gabriela Sabatini_Leru_50ml.png",
+  'bellacart': "./Bellacart-FEMI_Isnp-Baccarat Rouge 540_Leru_50ml.png",
+  'carmen-le': "./Carmen Le-FEMI_Isnp-Carmina Creed_Leru_50ml.png",
+  'devout': "./Devout-FEMI_Insp_Devotion_Dolce_Gabbana.png",
+  'elyss': "./Elyss-FEMI_Isnp-Elysee_O_Boticario_Leru_50ml.png",
+  'lux-blue': "./Lux Blue-FEMI_Isnp- Light Blue_Leru_50ml.png",
+  'mad-girl': "./Mad-Girl-FEMI_Isnp-Good_Girl_Leru_50ml.png",
+  '121-rose': "./Rose-FEMI_Isnp-212 Vip Rose_Leru_50ml.png.png",
+  'melina': "./Melina_FEMI_Isnp-Delina_Leru_50ml (2).png",
+  'lirius': "./Lírius-FEMI_Isnp-Lily_O Boticário_Leru_50ml.png",
+  'mademoisell': "./Mademoisell-FEMI_Isnp-Coco_Madeimoselle_O_Boticario_Leru_50ml.png",
+  'la-belle-vita': "./La Belle Vita-FEMI_Isnp-La Vie Est Belle_Leru_50ml.png",
+  'indeternity': "./Indeternity-FEMI_Isnp-L'Interdit_Leru_50ml.png",
+  'adore': "./Adore-FEMI_Isnp-J'adore_Leru_50ml.png",
+  'scandale-woman': "./Scandale Woman-FEMI_Isnp-Scandal_Leru_50ml.png",
+  'cloud': "./Cloud-FEMI_Isnp-Chloé_Leru_50ml.png",
+  'angelic': "./Angelic-FEMI_Isnp-Angel_Leru_50ml.png",
+  'athenas': "./Athenas-FEMI_Isnp-Olympeal_Leru_50ml.png",
+  'always': "./Always-FEM_Insp-My Way - Giorgio Armani.png",
+  'le-proxe': "./Le’Proxe-FEMI_Isnp_Paradoxe - Prada_Leru_50mL.png",
+  'n-ayara': "./Melina_FEMI_Isnp-Delina_Leru_50ml.png",
+  'dark-opyum': "./Dark Opyum-FEMI_Isnp-Black Opium_Leru_50ml.png",
+  'fayren': "./Fayren-Lerru_Paris.jpg",
+  'feros': "./Feros-Masc_Insp_Fierce_Leru_50ml.jpg",
+  'tobacco-sweet': "./Tabaco-Sweet-Masc_Insp_Tobacco Vanille 540_Leru_50ml.jpg",
+  'toxic-desir': "./Toxic-Desir-Lerru_Paris.jpg",
+  'malvec': "./Malvec_Inp-Malbec_Leru_50ml.jpg",
+  'boss-essence': "./Boss Essence-Masc_Isnp-Hugo Boss Bottled_Leru_50ml.jpg",
+  'red-black': "./Red Black-Masc_Isnp- Ferrari Black_Leru_50ml.jpg",
+  'acqua-di-paradiso': "./Acqua-di-Paraiso-Lerru_Paris.jpg",
+  'le-blue': "./Le_Blue-Lerru_Paris.jpg",
+  '121-vip-silver': "./121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml.jpg",
+  '121-black': "./121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml (2).jpg",
+  'saventure': "./Saventure-Masc_Isnp-Sauvage_Leru_50ml.jpg",
+  'millionare': "./Millionare-Masc_Isnp-one-million_Leru_50ml.jpg",
+  'le-homme': "./Le_Homme-Masc_Isnp-Le-Male_Leru_50ml.jpg",
+  'arrazoo-men': "./Arrazzoo_Men_Masc_Isnp-Azzaro_Leru_50ml.jpg",
+  'le-green': "./Le Green_INSP_Polo Green-Leru_50ml.jpg",
+  'the-eros': "./The Eros-INSP_Eros-Versace-Leru_50ml.jpg",
+  'invinus-vic': "./Invinus Vic-INSP-Victory-Leru_50ml.jpg",
+  'l-assad': "./L’Assad-INSP-Asad-Lattafa-Leru_50ml.jpg",
+  'silver-essence': "./Silver Essence-INSP-Silver Scent-Leru_50ml.jpg",
+  'creme-indeternity': "./Indeternity.png",
+  'creme-lirius': "./Lirius.png",
+  'creme-melina': "./Melina.png",
+  'creme-mad-girl': "./Mad Girl.png",
+  'creme-scandale-woman': "./Seandale Woman.png",
+  'creme-la-belle-vita': "./LA Belle Vita.png",
+  'body-indeternity': "./Body-Splash-Indeternity_Lerru.jpg",
+  'body-la-belle-vita': "./Body-Splash-La_Belle_Vita-Lerru.jpg",
+  'body-lirius': "./Body-Splash-Lírius-Lerru.jpg",
+  'body-mad-girl': "./Body-Splash-Mad_Gril-Lerru.jpg",
+  'body-melina': "./Body-Splash-Melina-Lerru.jpg",
+  'body-nayara': "./Body-Splash-Nayara-Lerru.jpg",
+  'body-orquidea-negra': "./Body-Splash-Orquídea_Negra-Lerru.jpg",
+  'body-scandale-woman': "./Body-Splash-Scandale_Woman-Lerru.jpg",
+  'body-invinus': "./Invinus_Body Splash_Lerru.png",
+  'body-lassad': "./L-assad_Body Splash_Lerru.jpg",
+  'body-saventure': "./SaventureBody Splash_Lerru.jpg",
+  'aromatizador': "./Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-cereja-avela': "./Cereja_avela_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-cha-branco': "./Cha_Branco_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-jasmim': "./Jasmim_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-limao-siciliano': "./Limao_siciliano_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-musk-martan': "./Musls_Martan_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-vanilla': "./Vanilha_Aromatizador_de_Ambiente_emma.jpg"
 };
 const PRECOS = {'Perfume 15ml':40,'Perfume 50ml':100,'Body Splash':40,'Creme Hidratante':30,'Aromatizador':26,'Creme':40,'Body Splash Novo':40,'Aromatizador Novo':26};
 let filtroAtual = 'todos';
@@ -257,13 +275,26 @@ let buscaAtual = '';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
-function catLabel(p){return {'feminino':'Feminino','masculino':'Masculino','cuidados':'Cuidados','creme':'Creme','body-splash':'Body Splash','aromatizador':'Aromatizador'}[p.cat] || 'Produto'}
+function catLabel(p){return {'feminino':'Feminino','masculino':'Masculino','cuidados':'Cuidados','creme':'Creme','body-splash':'Body Splash','aromatizador':'Aromatizador','kit':'Kit'}[p.cat] || 'Produto'}
+function valoresKit(kit){
+  const original=kit.componentes.reduce((total,id)=>{
+    const p=PRODUTOS.find(item=>item.id===id);
+    const chave=['feminino','masculino'].includes(p.cat) ? 'Perfume 50ml' : ({'creme':'Creme','body-splash':'Body Splash Novo','aromatizador':'Aromatizador Novo'}[p.cat] || (p.id==='aromatizador' ? 'Aromatizador' : p.nome));
+    return total+Math.round(PRECOS[chave]*100);
+  },0);
+  return {original:original/100, venda:Math.round(original*(100-kit.desconto)/100)/100};
+}
 function precoLabel(p){
+  if(p.cat==='kit'){
+    const valores=valoresKit(p);
+    return `<del class="kit-original">${fmt(valores.original)}</del>${fmt(valores.venda)} <span class="kit-original">(${p.desconto}% off)</span>`;
+  }
   if(p.cat === 'feminino' || p.cat === 'masculino') return fmt(PRECOS['Perfume 15ml']) + ' · ' + fmt(PRECOS['Perfume 50ml']);
   const chave = {'creme':'Creme','body-splash':'Body Splash Novo','aromatizador':'Aromatizador Novo'}[p.cat] || (p.id === 'aromatizador' ? 'Aromatizador' : p.nome);
   return fmt(PRECOS[chave]);
 }
 function productPhoto(p){
+  if(p.cat==='kit') return `<div class="kit-photo">${p.componentes.map(id=>`<div class="kit-photo-item">${productPhoto(PRODUTOS.find(item=>item.id===id))}</div>`).join('')}</div>`;
   const src = FOTOS_PRODUTOS[p.id];
   if(src) return `<img${p.lancamento ? ' class="lancamento"' : ''} src="${esc(src)}" alt="${esc(p.nome)}">`;
   const cat = p.cat === 'cuidados' ? ({'creme-hidratante':'creme','body-splash':'body-splash','aromatizador':'aromatizador'}[p.id] || 'creme') : p.cat;
@@ -278,7 +309,7 @@ function setBusca(v){buscaAtual=v.trim().toLowerCase();renderLoja()}
 function card(p){return `<div class="card" role="button" tabindex="0" onclick="openModal('${p.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('${p.id}')}"><div class="card-photo">${productPhoto(p)}</div><div class="card-body"><p class="cat-label">${catLabel(p)}</p><h3>${esc(p.nome)}</h3>${p.insp && p.insp !== '—' ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}<p class="price">${precoLabel(p)}</p></div></div>`}
 function renderLoja(){
   const grid=document.getElementById('productGrid'), body=document.getElementById('bodyGridContainer');
-  const lista=PRODUTOS.filter(p=>(filtroAtual==='todos'||p.cat===filtroAtual)&&(!buscaAtual||[p.nome,p.insp,catLabel(p)].some(v=>norm(v).includes(norm(buscaAtual)))));
+  const lista=PRODUTOS.concat(KITS).filter(p=>(filtroAtual==='todos'||p.cat===filtroAtual)&&(!buscaAtual||[p.nome,p.insp,catLabel(p)].some(v=>norm(v).includes(norm(buscaAtual)))));
   grid.classList.toggle('hidden',filtroAtual==='body-splash');
   body.classList.toggle('hidden',filtroAtual!=='body-splash');
   if(filtroAtual==='body-splash'){
@@ -288,7 +319,7 @@ function renderLoja(){
   } else grid.innerHTML=lista.length ? lancamentosPrimeiro(lista).map(card).join('') : '<p style="grid-column:1/-1;text-align:center;color:#9ca3af;padding:50px 0">Nenhum produto encontrado.</p>';
 }
 function openModal(id){
-  const p=PRODUTOS.find(item=>item.id===id);
+  const p=PRODUTOS.concat(KITS).find(item=>item.id===id);
   document.getElementById('productModal').innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(p.nome)}"><div class="modal-photo">${productPhoto(p)}</div><div class="modal-body"><p class="cat-label">${catLabel(p)}</p><h3>${esc(p.nome)}</h3>${p.insp && p.insp !== '—' ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}<p class="price">${precoLabel(p)}</p><div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div><button class="btn" onclick="closeModal()">Fechar</button></div></div></div>`;
   document.querySelector('.modal .btn').focus();
 }
